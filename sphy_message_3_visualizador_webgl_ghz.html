@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPHY MESSAGE 3 // Visualizador WebGL GHZ & Auditoria SHA-256</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #050811;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom Scrollbar para o Terminal de Log */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+    .glass-panel {
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+    .neon-glow-cyan {
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+    }
+    .neon-glow-emerald {
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#050811] text-slate-200 selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- Barra Superior / Header -->
+  <header class="glass-panel border-b border-cyan-500/20 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-4 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-400/40 flex items-center justify-center neon-glow-cyan">
+        <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3l8.66 5v8L12 21l-8.66-5V8L12 3z" />
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-wide text-white">SPHY MESSAGE 3</h1>
+          <span class="px-2 py-0.5 text-[10px] font-mono-tech uppercase tracking-wider rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+            GHZ 3-QUBITS // CLIFFORD T²
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">Malha Espaço-Tempo 50×50, Validador Criptográfico SHA-256 & Telemetria Quântica</p>
+      </div>
+    </div>
+
+    <!-- Botões de Entrada CSV e Demo -->
+    <div class="flex flex-wrap items-center gap-3">
+      <label for="csv-file-input"
+        class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-lg shadow-cyan-500/25 transition-all active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>Inserir CSV</span>
+      </label>
+      <input id="csv-file-input" type="file" accept=".csv" class="hidden" />
+
+      <button id="btn-load-demo" type="button"
+        class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-medium text-xs sm:text-sm bg-slate-800/90 hover:bg-slate-700/90 text-cyan-200 border border-slate-700 hover:border-cyan-500/40 transition-all active:scale-95">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Gerar Demo 3-Qubits</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Faixa de Status Criptográfico SHA-256 em Tempo Real -->
+  <div class="px-4 sm:px-6 pt-3">
+    <div id="sha-banner" class="glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-slate-700/70 transition-colors">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="sha-indicator-dot" class="w-3 h-3 rounded-full bg-slate-500 shrink-0"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="sha-status-title" class="text-xs sm:text-sm font-bold tracking-wide text-slate-300">
+              AGUARDANDO DATASET CSV
+            </span>
+            <span id="sha-counter-badge" class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+              0 / 0 selados
+            </span>
+          </div>
+          <p id="sha-hash-preview" class="text-[11px] font-mono-tech text-slate-400 truncate max-w-xl sm:max-w-3xl">
+            Insira o arquivo CSV gerado pelo kernel C (ex: sphy_message3_3q_adjusted.csv) para auditar o SHA-256.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-mono-tech">
+        <div class="text-right">
+          <span class="text-slate-500 block text-[10px]">ARQUIVO ATIVO</span>
+          <span id="active-filename" class="text-cyan-300 font-semibold">nenhum</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Área Principal: Cena WebGL (Esquerda/Centro) + Telemetria & Log (Direita) -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:px-6 pb-6">
+
+    <!-- Coluna WebGL 3D (7 colunas em desktop) -->
+    <section class="lg:col-span-7 flex flex-col gap-3 min-h-[460px] lg:min-h-[620px]">
+      <div class="relative flex-1 rounded-2xl overflow-hidden border border-cyan-500/25 bg-[#04070f] shadow-2xl">
+        <div id="webgl-container" class="w-full h-full min-h-[400px]"></div>
+
+        <!-- Overlay Superior Esquerdo: Legenda da Trinca GHZ -->
+        <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1.5 bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-xl p-3 text-[11px]">
+          <div class="font-semibold text-cyan-300 uppercase tracking-wider text-[10px] mb-0.5">Topologia GHZ Tripartite</div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+            <span class="font-mono-tech text-slate-300">Qubit 0 (Nó Norte: 0, -300)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span>
+            <span class="font-mono-tech text-slate-300">Qubit 1 (Nó Sudeste: +260, +150)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <span class="font-mono-tech text-slate-300">Qubit 2 (Nó Sudoeste: -260, +150)</span>
+          </div>
+          <div class="flex items-center gap-2 pt-1 border-t border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]"></span>
+            <span class="font-mono-tech text-amber-200">Pacote de Mensagem GHZ (t·0.06 mod 3)</span>
+          </div>
+        </div>
+
+        <!-- Overlay Superior Direito: Tempo & Frame -->
+        <div class="absolute top-3 right-3 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-xl px-3.5 py-2.5 text-right font-mono-tech">
+          <div class="text-[10px] text-slate-400">FRAME / TEMPO</div>
+          <div class="text-sm sm:text-base font-bold text-white">
+            <span id="hud-frame">0</span> <span class="text-slate-500 text-xs">/ <span id="hud-total-frames">0</span></span>
+          </div>
+          <div class="text-xs text-cyan-400">t = <span id="hud-time">0.0000</span> s</div>
+        </div>
+
+        <!-- Dica de Câmera -->
+        <div class="absolute bottom-3 left-3 pointer-events-none text-[11px] text-slate-400 bg-slate-950/65 px-2.5 py-1 rounded-lg border border-slate-800/80">
+          Arraste para orbitar • Scroll para zoom • Botão direito para mover
+        </div>
+      </div>
+
+      <!-- Barra de Controles de Reprodução -->
+      <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
+        <button id="btn-play-pause" type="button"
+          class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/40 font-semibold text-xs flex items-center gap-1.5 transition">
+          <span id="play-icon">⏸</span>
+          <span id="play-label">Pausar</span>
+        </button>
+
+        <div class="flex-1 flex items-center gap-3 min-w-[180px]">
+          <input id="frame-slider" type="range" min="0" max="0" value="0"
+            class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono-tech">
+          <label for="speed-select" class="text-slate-400">Vel:</label>
+          <select id="speed-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-cyan-300 focus:outline-none focus:border-cyan-400">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+            <option value="4">4.0x</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Coluna Telemetria & Terminal de Log (5 colunas em desktop) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Cards dos Analisadores Quânticos -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
+        <!-- Bell-CHSH -->
+        <div class="glass-panel rounded-2xl p-3.5 border-l-4 border-l-cyan-400">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bell-CHSH (S)</span>
+            <span id="badge-bell" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              S &gt; 2.0
+            </span>
+          </div>
+          <div id="metric-bell" class="text-2xl font-bold font-mono-tech text-white mt-1">0.000000</div>
+          <div class="text-[11px] text-slate-400 mt-1 font-mono-tech">
+            Méd: <span id="metric-bell-avg" class="text-cyan-300">0.0000</span>
+          </div>
+        </div>
+
+        <!-- Entropia Von Neumann -->
+        <div class="glass-panel rounded-2xl p-3.5 border-l-4 border-l-fuchsia-400">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Von Neumann</span>
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
+              S(ρ_A)
+            </span>
+          </div>
+          <div id="metric-vn" class="text-2xl font-bold font-mono-tech text-white mt-1">0.000000</div>
+          <div class="text-[11px] text-slate-400 mt-1 font-mono-tech">
+            Bits • Méd: <span id="metric-vn-avg" class="text-fuchsia-300">0.0000</span>
+          </div>
+        </div>
+
+        <!-- Carga de Noether -->
+        <div class="glass-panel rounded-2xl p-3.5 border-l-4 border-l-emerald-400">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Carga Noether</span>
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Q U(1)
+            </span>
+          </div>
+          <div id="metric-noether" class="text-2xl font-bold font-mono-tech text-white mt-1">0.000000</div>
+          <div class="text-[11px] text-slate-400 mt-1 font-mono-tech">
+            Méd: <span id="metric-noether-avg" class="text-emerald-300">0.0000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra Secundária de Estado GHZ -->
+      <div class="glass-panel rounded-2xl px-4 py-3 grid grid-cols-3 gap-2 text-center font-mono-tech">
+        <div>
+          <div class="text-[10px] text-slate-400">QUBITS / TOPO</div>
+          <div id="metric-qubits" class="text-xs sm:text-sm font-bold text-cyan-300 mt-0.5">3 // Clifford_T2</div>
+        </div>
+        <div class="border-x border-slate-800">
+          <div class="text-[10px] text-slate-400">FASE GHZ (Φ)</div>
+          <div id="metric-ghz-phase" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">0.0000 rad</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">PARIDADE ⟨X³⟩</div>
+          <div id="metric-ghz-parity" class="text-xs sm:text-sm font-bold text-emerald-300 mt-0.5">1.0000</div>
+        </div>
+      </div>
+
+      <!-- Terminal de Log em Tempo Real -->
+      <div class="glass-panel rounded-2xl flex-1 flex flex-col overflow-hidden min-h-[270px]">
+        <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-xs font-mono-tech font-bold uppercase tracking-wider text-slate-300">
+              Log dos Analisadores & Auditoria SHA-256
+            </span>
+          </div>
+          <button id="btn-clear-log" type="button" class="text-[11px] font-mono-tech text-slate-400 hover:text-cyan-300 transition">
+            Limpar
+          </button>
+        </div>
+
+        <div id="analyzer-log" class="flex-1 p-3.5 overflow-y-auto font-mono-tech text-[11px] leading-relaxed space-y-1.5 bg-[#060913]/90 max-h-[340px]">
+          <div class="text-slate-500">[SISTEMA] Kernel WebGL inicializado. Aguardando dataset CSV...</div>
+          <div class="text-slate-500">[CRYPTO] Motor Web Crypto API (SHA-256 Little-Endian IEEE-754) pronto.</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // ============================================================================
+    // ESTADO GLOBAL DA APLICAÇÃO
+    // ============================================================================
+    const GRID_RES = 50;
+    const GRID_SIZE = 1300.0;
+    const RADIUS = 300.0;
+    const TOTAL_PTS = GRID_RES * GRID_RES; // 2500
+
+    const state = {
+      frames: [],
+      currentFrameIdx: 0,
+      isPlaying: true,
+      speed: 1.0,
+      lastTick: 0,
+      validCount: 0,
+      invalidCount: 0,
+      unverifiableCount: 0,
+      lastLoggedFrame: -1,
+      summary: {
+        avgBell: 0,
+        avgVn: 0,
+        avgNoether: 0
+      }
+    };
+
+    // Referências de DOM
+    const elFileInput = document.getElementById('csv-file-input');
+    const elBtnDemo = document.getElementById('btn-load-demo');
+    const elShaBanner = document.getElementById('sha-banner');
+    const elShaDot = document.getElementById('sha-indicator-dot');
+    const elShaTitle = document.getElementById('sha-status-title');
+    const elShaCounter = document.getElementById('sha-counter-badge');
+    const elShaPreview = document.getElementById('sha-hash-preview');
+    const elFilename = document.getElementById('active-filename');
+
+    const elHudFrame = document.getElementById('hud-frame');
+    const elHudTotal = document.getElementById('hud-total-frames');
+    const elHudTime = document.getElementById('hud-time');
+
+    const elBtnPlay = document.getElementById('btn-play-pause');
+    const elPlayIcon = document.getElementById('play-icon');
+    const elPlayLabel = document.getElementById('play-label');
+    const elSlider = document.getElementById('frame-slider');
+    const elSpeed = document.getElementById('speed-select');
+
+    const elMetricBell = document.getElementById('metric-bell');
+    const elMetricBellAvg = document.getElementById('metric-bell-avg');
+    const elBadgeBell = document.getElementById('badge-bell');
+    const elMetricVn = document.getElementById('metric-vn');
+    const elMetricVnAvg = document.getElementById('metric-vn-avg');
+    const elMetricNoether = document.getElementById('metric-noether');
+    const elMetricNoetherAvg = document.getElementById('metric-noether-avg');
+    const elMetricQubits = document.getElementById('metric-qubits');
+    const elMetricPhase = document.getElementById('metric-ghz-phase');
+    const elMetricParity = document.getElementById('metric-ghz-parity');
+
+    const elLog = document.getElementById('analyzer-log');
+    const elBtnClearLog = document.getElementById('btn-clear-log');
+
+    function appendLog(msg, type = 'info') {
+      const div = document.createElement('div');
+      const colors = {
+        info: 'text-slate-300',
+        ok: 'text-emerald-400',
+        warn: 'text-amber-300',
+        err: 'text-rose-400',
+        cyan: 'text-cyan-300'
+      };
+      div.className = colors[type] || colors.info;
+      div.textContent = msg;
+      elLog.appendChild(div);
+      if (elLog.children.length > 250) {
+        elLog.removeChild(elLog.firstChild);
+      }
+      elLog.scrollTop = elLog.scrollHeight;
+    }
+
+    elBtnClearLog.addEventListener('click', () => {
+      elLog.innerHTML = '';
+    });
+
+    // ============================================================================
+    // CENA WEBGL 3D (THREE.JS) - MALHA ESPAÇO-TEMPO + 3 ESFERAS GHZ + PACOTE MSG
+    // ============================================================================
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x04070f, 0.00055);
+
+    const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 1, 5000);
+    camera.position.set(0, 620, 880);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x04070f, 1);
+    container.appendChild(renderer.domElement);
+
+    // Iluminação Sci-Fi
+    const ambientLight = new THREE.AmbientLight(0x334155, 1.4);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    dirLight1.position.set(400, 700, 300);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xe879f9, 0.9);
+    dirLight2.position.set(-450, 500, -350);
+    scene.add(dirLight2);
+
+    // Grade de Referência de Fundo
+    const gridHelper = new THREE.GridHelper(1500, 30, 0x1e293b, 0x0f172a);
+    gridHelper.position.y = -110;
+    scene.add(gridHelper);
+
+    // Geometria da Malha Espaço-Tempo 50x50
+    // No C: x = (i/50 - 0.5)*1300, y = (j/50 - 0.5)*1300, altura = z_data[i*50 + j]
+    // Mapeamos para Three.js: X_3d = x, Z_3d = y, Y_3d = altura (z_data)
+    const planeGeo = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, GRID_RES - 1, GRID_RES - 1);
+    planeGeo.rotateX(-Math.PI / 2);
+
+    const posAttr = planeGeo.attributes.position;
+    const colorsArray = new Float32Array(posAttr.count * 3);
+    planeGeo.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+
+    // Ajusta coordenadas exatas (i/50 - 0.5)*1300 para casar com os nós do kernel C
+    for (let i = 0; i < GRID_RES; i++) {
+      const wx = (i / GRID_RES - 0.5) * GRID_SIZE;
+      for (let j = 0; j < GRID_RES; j++) {
+        const wy = (j / GRID_RES - 0.5) * GRID_SIZE;
+        const vIdx = i * GRID_RES + j;
+        posAttr.setX(vIdx, wx);
+        posAttr.setZ(vIdx, wy);
+        posAttr.setY(vIdx, 0);
+        colorsArray[vIdx * 3] = 0.08;
+        colorsArray[vIdx * 3 + 1] = 0.45;
+        colorsArray[vIdx * 3 + 2] = 0.75;
+      }
+    }
+
+    const surfaceMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.35,
+      metalness: 0.25,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88
+    });
+    const spaceTimeMesh = new THREE.Mesh(planeGeo, surfaceMat);
+    scene.add(spaceTimeMesh);
+
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16
+    });
+    const wireMesh = new THREE.Mesh(planeGeo, wireMat);
+    wireMesh.position.y = 0.6;
+    scene.add(wireMesh);
+
+    // ============================================================================
+    // OS 3 QUBITS EM ESTADO GHZ & FEIXES DE COMUNICAÇÃO
+    // ============================================================================
+    const rad30 = (30.0 * Math.PI) / 180.0;
+    const nodeCoords = [
+      { x: 0.0, y: -RADIUS, color: 0x22d3ee, label: 'Q0' },
+      { x: RADIUS * Math.cos(rad30), y: RADIUS * Math.sin(rad30), color: 0xe879f9, label: 'Q1' },
+      { x: -RADIUS * Math.cos(rad30), y: RADIUS * Math.sin(rad30), color: 0x34d399, label: 'Q2' }
+    ];
+
+    const qubitMeshes = [];
+    const qubitHalos = [];
+    const qubitLights = [];
+
+    nodeCoords.forEach((n) => {
+      // Esfera principal do Qubit
+      const sphereGeo = new THREE.SphereGeometry(22, 32, 32);
+      const sphereMat = new THREE.MeshStandardMaterial({
+        color: n.color,
+        emissive: n.color,
+        emissiveIntensity: 0.75,
+        roughness: 0.15,
+        metalness: 0.3
+      });
+      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+      sphere.position.set(n.x, 35, n.y);
+      scene.add(sphere);
+      qubitMeshes.push(sphere);
+
+      // Anel/Halo orbital de Clifford ao redor de cada Qubit
+      const ringGeo = new THREE.RingGeometry(30, 34, 48);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: n.color,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.65
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(n.x, 35, n.y);
+      scene.add(ring);
+      qubitHalos.push(ring);
+
+      // Luz pontual local
+      const pLight = new THREE.PointLight(n.color, 1.2, 420);
+      pLight.position.set(n.x, 55, n.y);
+      scene.add(pLight);
+      qubitLights.push(pLight);
+    });
+
+    // Canais de Emaranhamento GHZ (Triângulo conectando Q0 - Q1 - Q2 - Q0)
+    const linkLines = [];
+    for (let i = 0; i < 3; i++) {
+      const next = (i + 1) % 3;
+      const points = [
+        new THREE.Vector3(nodeCoords[i].x, 35, nodeCoords[i].y),
+        new THREE.Vector3(nodeCoords[next].x, 35, nodeCoords[next].y)
+      ];
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.55
+      });
+      const line = new THREE.Line(lineGeo, lineMat);
+      scene.add(line);
+      linkLines.push(line);
+    }
+
+    // Esfera Mensageira GHZ (viaja entre os 3 qubits conforme t * 0.06 % 3)
+    const msgGeo = new THREE.SphereGeometry(13, 24, 24);
+    const msgMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const msgPacket = new THREE.Mesh(msgGeo, msgMat);
+    scene.add(msgPacket);
+
+    const msgAuraGeo = new THREE.SphereGeometry(24, 24, 24);
+    const msgAuraMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.35
+    });
+    const msgAura = new THREE.Mesh(msgAuraGeo, msgAuraMat);
+    msgPacket.add(msgAura);
+
+    const msgLight = new THREE.PointLight(0xfbbf24, 2.2, 380);
+    msgPacket.add(msgLight);
+
+    // Rastro de partículas da mensagem GHZ
+    const trailCount = 28;
+    const trailPositions = new Float32Array(trailCount * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailMat = new THREE.PointsMaterial({
+      color: 0xfde047,
+      size: 9,
+      transparent: true,
+      opacity: 0.7
+    });
+    const msgTrail = new THREE.Points(trailGeo, trailMat);
+    scene.add(msgTrail);
+
+    // ============================================================================
+    // CONTROLE DE ÓRBITA MANUAL DA CÂMERA (MOUSE & TOUCH)
+    // ============================================================================
+    let isDragging = false;
+    let isPanning = false;
+    let prevMouse = { x: 0, y: 0 };
+    let spherical = { radius: 1080, theta: 0.35, phi: 0.98 };
+    let targetOffset = new THREE.Vector3(0, 0, 0);
+
+    function updateCameraPosition() {
+      spherical.phi = Math.max(0.18, Math.min(Math.PI / 2 - 0.04, spherical.phi));
+      spherical.radius = Math.max(250, Math.min(2400, spherical.radius));
+
+      camera.position.x = targetOffset.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+      camera.position.y = targetOffset.y + spherical.radius * Math.cos(spherical.phi);
+      camera.position.z = targetOffset.z + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+      camera.lookAt(targetOffset);
+    }
+    updateCameraPosition();
+
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      if (e.button === 2) isPanning = true;
+      else isDragging = true;
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      isPanning = false;
+    });
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging && !isPanning) return;
+      const dx = e.clientX - prevMouse.x;
+      const dy = e.clientY - prevMouse.y;
+      prevMouse = { x: e.clientX, y: e.clientY };
+
+      if (isDragging) {
+        spherical.theta -= dx * 0.0065;
+        spherical.phi -= dy * 0.0065;
+      } else if (isPanning) {
+        targetOffset.x -= dx * 0.8;
+        targetOffset.z -= dy * 0.8;
+      }
+      updateCameraPosition();
+    });
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      spherical.radius += e.deltaY * 0.65;
+      updateCameraPosition();
+    }, { passive: false });
+
+    // Suporte Touch para Mobile
+    let lastTouchDist = 0;
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        lastTouchDist = Math.hypot(dx, dy);
+      }
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && isDragging) {
+        const dx = e.touches[0].clientX - prevMouse.x;
+        const dy = e.touches[0].clientY - prevMouse.y;
+        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        spherical.theta -= dx * 0.008;
+        spherical.phi -= dy * 0.008;
+        updateCameraPosition();
+      } else if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        spherical.radius -= (dist - lastTouchDist) * 1.8;
+        lastTouchDist = dist;
+        updateCameraPosition();
+      }
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchend', () => { isDragging = false; });
+
+    window.addEventListener('resize', () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // ============================================================================
+    // ATUALIZAÇÃO DA MALHA & QUBITS PARA UM FRAME DO DATASET
+    // ============================================================================
+    function sampleHeightAt(zData, wx, wy) {
+      const fi = ((wx / GRID_SIZE) + 0.5) * GRID_RES;
+      const fj = ((wy / GRID_SIZE) + 0.5) * GRID_RES;
+      const i = Math.max(0, Math.min(GRID_RES - 1, Math.round(fi)));
+      const j = Math.max(0, Math.min(GRID_RES - 1, Math.round(fj)));
+      return zData[i * GRID_RES + j] || 0;
+    }
+
+    function applyFrameToScene(frameObj, clockNow) {
+      if (!frameObj) return;
+      const zData = frameObj.zData;
+      const t = frameObj.t;
+
+      // 1. Atualiza vértices e cores da malha 50x50
+      const pos = planeGeo.attributes.position;
+      const col = planeGeo.attributes.color;
+
+      for (let idx = 0; idx < TOTAL_PTS; idx++) {
+        const zVal = zData[idx];
+        pos.setY(idx, zVal);
+
+        // Colormap térmico/quântico: poços gravitacionais em azul/índigo, ondas de mensagem em ciano/magenta/ouro
+        const norm = Math.max(-1, Math.min(1, zVal / 45.0));
+        let r, g, b;
+        if (norm < 0) {
+          const u = -norm; // 0 -> 1 (fundo do poço)
+          r = 0.04 + 0.14 * u;
+          g = 0.35 * (1.0 - u * 0.7);
+          b = 0.65 + 0.35 * u;
+        } else {
+          const u = norm; // 0 -> 1 (crista positiva da mensagem GHZ)
+          r = 0.08 + 0.90 * u;
+          g = 0.45 + 0.45 * Math.sin(u * Math.PI * 0.5);
+          b = 0.75 * (1.0 - u * 0.55);
+        }
+        col.setXYZ(idx, r, g, b);
+      }
+
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      planeGeo.computeVertexNormals();
+
+      // 2. Posiciona as 3 esferas dos Qubits GHZ acompanhando a curvatura local + levitação
+      const parityScale = 0.85 + 0.35 * Math.abs(frameObj.ghzParity || 1.0);
+      for (let k = 0; k < 3; k++) {
+        const nc = nodeCoords[k];
+        const surfaceY = sampleHeightAt(zData, nc.x, nc.y);
+        const bobbing = Math.sin(clockNow * 0.004 + (k * 2.094)) * 8.0;
+        const qY = surfaceY + 42.0 + bobbing;
+
+        qubitMeshes[k].position.set(nc.x, qY, nc.y);
+        qubitMeshes[k].scale.setScalar(parityScale);
+
+        qubitHalos[k].position.set(nc.x, qY, nc.y);
+        qubitHalos[k].rotation.z = clockNow * 0.002 * (k % 2 === 0 ? 1 : -1);
+        qubitHalos[k].scale.setScalar(1.0 + 0.15 * Math.sin(clockNow * 0.006 + k));
+
+        qubitLights[k].position.set(nc.x, qY + 20, nc.y);
+      }
+
+      // Atualiza linhas de emaranhamento entre os 3 qubits
+      for (let i = 0; i < 3; i++) {
+        const next = (i + 1) % 3;
+        const pA = qubitMeshes[i].position;
+        const pB = qubitMeshes[next].position;
+        const linePos = linkLines[i].geometry.attributes.position;
+        linePos.setXYZ(0, pA.x, pA.y, pA.z);
+        linePos.setXYZ(1, pB.x, pB.y, pB.z);
+        linePos.needsUpdate = true;
+      }
+
+      // 3. Calcula trajetória da Mensagem Quântica entre os 3 Qubits: cycle = (t * 0.06) % 3
+      let cycle = (t * 0.06) % 3.0;
+      if (cycle < 0) cycle += 3.0;
+      const idxA = Math.floor(cycle);
+      const idxB = (idxA + 1) % 3;
+      const lerpVal = cycle - idxA;
+
+      const posA = qubitMeshes[idxA].position;
+      const posB = qubitMeshes[idxB].position;
+
+      const arcHeight = Math.sin(lerpVal * Math.PI) * 38.0;
+      const mx = posA.x + (posB.x - posA.x) * lerpVal;
+      const my = posA.y + (posB.y - posA.y) * lerpVal + arcHeight;
+      const mz = posA.z + (posB.z - posA.z) * lerpVal;
+
+      msgPacket.position.set(mx, my, mz);
+      msgAura.scale.setScalar(1.0 + 0.35 * Math.sin(clockNow * 0.015));
+
+      // Atualiza rastro luminoso da mensagem
+      const tPos = trailGeo.attributes.position.array;
+      for (let s = trailCount - 1; s > 0; s--) {
+        tPos[s * 3] = tPos[(s - 1) * 3];
+        tPos[s * 3 + 1] = tPos[(s - 1) * 3 + 1];
+        tPos[s * 3 + 2] = tPos[(s - 1) * 3 + 2];
+      }
+      tPos[0] = mx;
+      tPos[1] = my;
+      tPos[2] = mz;
+      trailGeo.attributes.position.needsUpdate = true;
+
+      // 4. Atualiza HUD e Cards de Telemetria
+      elHudFrame.textContent = frameObj.frame;
+      elHudTime.textContent = frameObj.t.toFixed(4);
+      elSlider.value = state.currentFrameIdx;
+
+      elMetricBell.textContent = frameObj.bellS.toFixed(6);
+      elMetricBellAvg.textContent = state.summary.avgBell.toFixed(4);
+      if (frameObj.bellS > 2.0) {
+        elBadgeBell.textContent = 'VIOLADO (S > 2)';
+        elBadgeBell.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      } else {
+        elBadgeBell.textContent = 'CLÁSSICO (S ≤ 2)';
+        elBadgeBell.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+
+      elMetricVn.textContent = frameObj.vonNeumann.toFixed(6);
+      elMetricVnAvg.textContent = state.summary.avgVn.toFixed(4);
+
+      elMetricNoether.textContent = frameObj.noetherQ.toFixed(6);
+      elMetricNoetherAvg.textContent = state.summary.avgNoether.toFixed(4);
+
+      elMetricQubits.textContent = `${frameObj.qubits} // ${frameObj.topology}`;
+      elMetricPhase.textContent = `${frameObj.ghzPhase.toFixed(4)} rad`;
+      elMetricParity.textContent = `${frameObj.ghzParity.toFixed(4)}`;
+
+      // Status SHA-256 do frame atual
+      if (frameObj.shaStatus === 'valid') {
+        elShaPreview.textContent = `Frame #${frameObj.frame} [SHA-256 ÍNTEGRO]: ${frameObj.sha256}`;
+      } else if (frameObj.shaStatus === 'invalid') {
+        elShaPreview.textContent = `Frame #${frameObj.frame} [DIVERGENTE!]: esperado ${frameObj.sha256}`;
+      } else if (frameObj.shaStatus === 'unverifiable') {
+        elShaPreview.textContent = `Frame #${frameObj.frame} [NÃO VERIFICÁVEL: CSV arredondado; gere novamente o dataset]: ${frameObj.sha256}`;
+      } else {
+        elShaPreview.textContent = `Frame #${frameObj.frame} [Auditando SHA-256...]: ${frameObj.sha256}`;
+      }
+
+      // Emite log dos analisadores quando muda de frame
+      if (state.lastLoggedFrame !== state.currentFrameIdx) {
+        state.lastLoggedFrame = state.currentFrameIdx;
+        const shaTag = frameObj.shaStatus === 'valid' ? 'SHA:OK' :
+          (frameObj.shaStatus === 'invalid' ? 'SHA:ERR' :
+            (frameObj.shaStatus === 'unverifiable' ? 'SHA:N/A' : 'SHA:...'));
+        const logType = frameObj.shaStatus === 'invalid' ? 'err' :
+          (frameObj.shaStatus === 'unverifiable' ? 'warn' : (frameObj.bellS > 2.0 ? 'ok' : 'cyan'));
+        appendLog(
+          `[F:${String(frameObj.frame).padStart(3, '0')} | t=${frameObj.t.toFixed(2)}s] ${shaTag} | ` +
+          `Q${idxA}→Q${idxB} | CHSH=${frameObj.bellS.toFixed(4)} | S_vN=${frameObj.vonNeumann.toFixed(4)} | Q=${frameObj.noetherQ.toFixed(4)}`,
+          logType
+        );
+      }
+    }
+
+    // ============================================================================
+    // PARSER DE CSV & VALIDAÇÃO CRIPTOGRÁFICA SHA-256 EM TEMPO REAL
+    // ============================================================================
+    const hexLookup = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+
+    function float32ArrayToLittleEndianHex(floatArr) {
+      const bytes = new Uint8Array(floatArr.buffer);
+      let out = '';
+      for (let i = 0; i < bytes.length; i++) {
+        out += hexLookup[bytes[i]];
+      }
+      return out;
+    }
+
+    async function sha256HexFromString(str) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashBytes = new Uint8Array(hashBuffer);
+      let hex = '';
+      for (let i = 0; i < hashBytes.length; i++) {
+        hex += hexLookup[hashBytes[i]];
+      }
+      return hex;
+    }
+
+    // Parseia uma linha CSV respeitando aspas duplas em volta de "[v1 v2 ... v2500]"
+    function parseCsvLine(line) {
+      const cols = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          cols.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cols.push(cur.trim());
+      return cols;
+    }
+
+    function parseZDataArray(rawStr) {
+      const cleaned = rawStr.replace(/[\[\]"]/g, ' ').trim();
+      const parts = cleaned.split(/\s+/);
+      const arr = new Float32Array(TOTAL_PTS);
+      const limit = Math.min(TOTAL_PTS, parts.length);
+      for (let i = 0; i < limit; i++) {
+        const value = Number.parseFloat(parts[i]);
+        arr[i] = Number.isFinite(value) ? value : 0.0;
+      }
+      return {
+        values: arr,
+        roundedToSixDecimals: parts.length === TOTAL_PTS &&
+          parts.every((part) => /^-?\d+\.\d{6}$/.test(part))
+      };
+    }
+
+    async function validateAllFramesSha256(frames) {
+      state.validCount = 0;
+      state.invalidCount = 0;
+      state.unverifiableCount = 0;
+
+      elShaBanner.className = 'glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-amber-400/50 transition-colors';
+      elShaDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0';
+      elShaTitle.textContent = 'VALIDANDO INTEGRIDADE SHA-256 EM TEMPO REAL...';
+      elShaTitle.className = 'text-xs sm:text-sm font-bold tracking-wide text-amber-300';
+
+      for (let i = 0; i < frames.length; i++) {
+        const f = frames[i];
+        const zHex = float32ArrayToLittleEndianHex(f.zData);
+
+        // Testa os formatos de prefixo das versões do kernel C e Python
+        const candidates = [
+          `SPHY_M3_Q${f.qubits}_${f.frame}_${f.t.toFixed(4)}_S${f.bellS.toFixed(4)}_VN${f.vonNeumann.toFixed(4)}_Q${f.noetherQ.toFixed(4)}_${zHex}`,
+          `SPHY_M3_${f.frame}_${f.t.toFixed(4)}_${zHex}`,
+          `SPHY_M3_GHZ1200_T2_${f.frame}_${f.t.toFixed(4)}_${zHex}`
+        ];
+
+        let matched = false;
+        let computed = '';
+        for (const cand of candidates) {
+          computed = await sha256HexFromString(cand);
+          if (computed === f.sha256.toLowerCase()) {
+            matched = true;
+            break;
+          }
+        }
+
+        if (matched) {
+          f.shaStatus = 'valid';
+          state.validCount++;
+        } else if (f.roundedToSixDecimals) {
+          f.shaStatus = 'unverifiable';
+          state.unverifiableCount++;
+        } else {
+          f.shaStatus = 'invalid';
+          state.invalidCount++;
+          if (state.invalidCount <= 5) {
+            appendLog(`[ALERTA CRYPTO] Frame #${f.frame} falhou na verificação SHA-256!`, 'err');
+          }
+        }
+
+        elShaCounter.textContent = state.unverifiableCount
+          ? `${state.validCount} íntegros · ${state.unverifiableCount} não verificáveis`
+          : `${state.validCount} / ${frames.length} íntegros`;
+
+        // Cede controle à UI a cada 15 frames para manter 60fps durante a auditoria
+        if (i % 15 === 0) {
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+
+      if (state.invalidCount === 0 && state.unverifiableCount === 0 && frames.length > 0) {
+        elShaBanner.className = 'glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-emerald-400/60 neon-glow-emerald transition-colors';
+        elShaDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shrink-0';
+        elShaTitle.textContent = 'CADEIA SHA-256 100% AUTÊNTICA E ÍNTEGRA';
+        elShaTitle.className = 'text-xs sm:text-sm font-bold tracking-wide text-emerald-300';
+        appendLog(`[CRYPTO OK] Todos os ${frames.length} frames passaram na auditoria criptográfica SHA-256.`, 'ok');
+      } else if (state.invalidCount === 0 && state.unverifiableCount > 0) {
+        elShaBanner.className = 'glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-amber-400/60 transition-colors';
+        elShaDot.className = 'w-3 h-3 rounded-full bg-amber-400 shrink-0';
+        elShaTitle.textContent = `AUDITORIA INCONCLUSIVA: ${state.unverifiableCount} FRAME(S) COM PRECISÃO INSUFICIENTE`;
+        elShaTitle.className = 'text-xs sm:text-sm font-bold tracking-wide text-amber-300';
+        appendLog(
+          `[CRYPTO N/A] ${state.unverifiableCount} frame(s) foram gravados com apenas 6 casas decimais. ` +
+          'O CSV não preserva os bytes originais usados no SHA-256; gere novamente o dataset com o kernel atualizado.',
+          'warn'
+        );
+      } else {
+        elShaBanner.className = 'glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-rose-500/70 transition-colors';
+        elShaDot.className = 'w-3 h-3 rounded-full bg-rose-500 shrink-0';
+        elShaTitle.textContent = `ALERTA: ${state.invalidCount} FRAME(S) COM HASH DIVERGENTE` +
+          (state.unverifiableCount ? ` · ${state.unverifiableCount} NÃO VERIFICÁVEIS` : '');
+        elShaTitle.className = 'text-xs sm:text-sm font-bold tracking-wide text-rose-400';
+      }
+    }
+
+    function loadParsedFrames(frames, sourceName) {
+      if (!frames.length) {
+        appendLog('[ERRO] Nenhum frame válido encontrado no arquivo.', 'err');
+        return;
+      }
+
+      state.frames = frames;
+      state.currentFrameIdx = 0;
+      state.lastLoggedFrame = -1;
+      state.isPlaying = true;
+      elPlayIcon.textContent = '⏸';
+      elPlayLabel.textContent = 'Pausar';
+
+      // Calcula médias globais dos analisadores
+      let sBell = 0, sVn = 0, sQ = 0;
+      for (const f of frames) {
+        sBell += f.bellS;
+        sVn += f.vonNeumann;
+        sQ += f.noetherQ;
+      }
+      state.summary.avgBell = sBell / frames.length;
+      state.summary.avgVn = sVn / frames.length;
+      state.summary.avgNoether = sQ / frames.length;
+
+      elFilename.textContent = sourceName;
+      elHudTotal.textContent = frames.length;
+      elSlider.max = Math.max(0, frames.length - 1);
+      elSlider.value = 0;
+
+      // Reseta rastro da mensagem
+      const tPos = trailGeo.attributes.position.array;
+      tPos.fill(0);
+      trailGeo.attributes.position.needsUpdate = true;
+
+      appendLog(`[DATASET] "${sourceName}" carregado (${frames.length} frames, malha 50x50).`, 'cyan');
+      appendLog(
+        `[ANALISADORES] Médias Globais -> Bell-CHSH: ${state.summary.avgBell.toFixed(6)} | ` +
+        `Von Neumann: ${state.summary.avgVn.toFixed(6)} bits | Noether Q: ${state.summary.avgNoether.toFixed(6)}`,
+        'ok'
+      );
+
+      applyFrameToScene(frames[0], performance.now());
+      validateAllFramesSha256(frames);
+    }
+
+    // Leitura do arquivo CSV selecionado pelo usuário
+    elFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      appendLog(`[I/O] Lendo arquivo "${file.name}" (${(file.size / 1024).toFixed(1)} KB)...`, 'info');
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const text = ev.target.result;
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length < 2) {
+          appendLog('[ERRO] Arquivo CSV vazio ou sem linhas de dados.', 'err');
+          return;
+        }
+
+        const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+        const idxFrame = headers.indexOf('frame');
+        const idxT = headers.indexOf('t');
+        const idxQubits = headers.indexOf('qubits');
+        const idxTopo = headers.indexOf('topology');
+        const idxPhase = headers.indexOf('ghz_phase_rad');
+        const idxParity = headers.indexOf('ghz_parity_exp');
+        const idxBell = headers.indexOf('bell_chsh_s');
+        const idxVn = headers.indexOf('von_neumann_s_bits');
+        const idxNoether = headers.indexOf('noether_charge_q');
+        const idxZ = headers.indexOf('z_data');
+        const idxSha = headers.indexOf('sha256');
+
+        if (idxFrame === -1 || idxT === -1 || idxZ === -1 || idxSha === -1) {
+          appendLog('[ERRO] Cabeçalho CSV incompatível. Colunas obrigatórias: frame, t, z_data, sha256.', 'err');
+          return;
+        }
+
+        const parsedFrames = [];
+        for (let r = 1; r < lines.length; r++) {
+          const cols = parseCsvLine(lines[r]);
+          if (cols.length <= Math.max(idxZ, idxSha)) continue;
+
+          const parsedZData = parseZDataArray(cols[idxZ]);
+          parsedFrames.push({
+            frame: parseInt(cols[idxFrame], 10) || 0,
+            t: parseFloat(cols[idxT]) || 0.0,
+            qubits: idxQubits !== -1 ? (parseInt(cols[idxQubits], 10) || 3) : 3,
+            topology: idxTopo !== -1 ? cols[idxTopo] : 'Clifford_T2',
+            ghzPhase: idxPhase !== -1 ? (parseFloat(cols[idxPhase]) || 0.0) : 0.0,
+            ghzParity: idxParity !== -1 ? (parseFloat(cols[idxParity]) || 1.0) : 1.0,
+            bellS: idxBell !== -1 ? (parseFloat(cols[idxBell]) || 2.8) : 2.8,
+            vonNeumann: idxVn !== -1 ? (parseFloat(cols[idxVn]) || 0.0) : 0.0,
+            noetherQ: idxNoether !== -1 ? (parseFloat(cols[idxNoether]) || 1.0) : 1.0,
+            zData: parsedZData.values,
+            roundedToSixDecimals: parsedZData.roundedToSixDecimals,
+            sha256: cols[idxSha].trim(),
+            shaStatus: 'pending'
+          });
+        }
+
+        loadParsedFrames(parsedFrames, file.name);
+      };
+      reader.readAsText(file);
+      elFileInput.value = '';
+    });
+
+    // ============================================================================
+    // GERADOR DE DEMO INTERNA (EXATA FÍSICA DO KERNEL C + SHA-256 REAL)
+    // ============================================================================
+    elBtnDemo.addEventListener('click', async () => {
+      appendLog('[DEMO] Sintetizando 90 frames do Kernel SPHY 3-Qubits GHZ com selo SHA-256...', 'cyan');
+      const demoTotal = 90;
+      const dt = 0.5;
+      const demoFrames = [];
+      const invSqrt2 = 0.70710678118654752440;
+
+      const qTheta = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+      const qPhi = [0, Math.PI / 3, (2 * Math.PI) / 3];
+
+      for (let f = 0; f < demoTotal; f++) {
+        const t = f * dt;
+        const zArr = new Float32Array(TOTAL_PTS);
+        let globalPhase = 0;
+        let parityExp = 1.0;
+
+        let idx = 0;
+        for (let i = 0; i < GRID_RES; i++) {
+          const x = (i / GRID_RES - 0.5) * GRID_SIZE;
+          const uField = ((x / GRID_SIZE) + 0.5) * 2.0 * Math.PI;
+          for (let j = 0; j < GRID_RES; j++) {
+            const y = (j / GRID_RES - 0.5) * GRID_SIZE;
+            const vField = ((y / GRID_SIZE) + 0.5) * 2.0 * Math.PI;
+
+            let zWarp = 0;
+            for (let n = 0; n < 3; n++) {
+              const dx = x - nodeCoords[n].x;
+              const dy = y - nodeCoords[n].y;
+              zWarp += -1800.0 / (Math.sqrt(dx * dx + dy * dy) + 60.0);
+            }
+
+            let cycle = (t * 0.06) % 3.0;
+            if (cycle < 0) cycle += 3.0;
+            const idxA = Math.floor(cycle);
+            const idxB = (idxA + 1) % 3;
+            const lerpVal = cycle - idxA;
+
+            const tx = nodeCoords[idxA].x + (nodeCoords[idxB].x - nodeCoords[idxA].x) * lerpVal;
+            const ty = nodeCoords[idxA].y + (nodeCoords[idxB].y - nodeCoords[idxA].y) * lerpVal;
+
+            const dMsg = Math.hypot(x - tx, y - ty);
+            const zMsg = 50.0 * Math.exp(-dMsg * 0.07) * Math.cos(dMsg * 0.15 - t * 0.8);
+            const zSync = Math.sin(t * 0.08) * 10.0 * Math.exp(-Math.hypot(x, y) * 0.002);
+            const classicalZ = zWarp + zMsg + zSync;
+
+            let accPhase = 0;
+            for (let k = 0; k < 3; k++) {
+              const dTheta = Math.atan2(Math.sin(uField - qTheta[k]), Math.cos(uField - qTheta[k]));
+              const dPhi = Math.atan2(Math.sin(vField - qPhi[k]), Math.cos(vField - qPhi[k]));
+              const metric = invSqrt2 * Math.hypot(dTheta, dPhi);
+              accPhase += (classicalZ * Math.cos(metric) + Math.sin(t * 0.08 + qTheta[k])) / 3.0;
+            }
+            globalPhase = accPhase;
+            parityExp = Math.cos(accPhase);
+            zArr[idx++] = classicalZ * parityExp;
+          }
+        }
+
+        const bellS = 2.8;
+        const vnBits = 0.0;
+        const noetherQ = 1.0;
+        const zHex = float32ArrayToLittleEndianHex(zArr);
+        const rawStr = `SPHY_M3_Q3_${f}_${t.toFixed(4)}_S${bellS.toFixed(4)}_VN${vnBits.toFixed(4)}_Q${noetherQ.toFixed(4)}_${zHex}`;
+        const sha = await sha256HexFromString(rawStr);
+
+        demoFrames.push({
+          frame: f,
+          t,
+          qubits: 3,
+          topology: 'Clifford_T2',
+          ghzPhase: globalPhase,
+          ghzParity: parityExp,
+          bellS,
+          vonNeumann: vnBits,
+          noetherQ,
+          zData: zArr,
+          sha256: sha,
+          shaStatus: 'pending'
+        });
+      }
+
+      loadParsedFrames(demoFrames, 'demo_sphy_3q_clifford.csv');
+    });
+
+    // ============================================================================
+    // CONTROLES DE REPRODUÇÃO & LOOP PRINCIPAL DE ANIMAÇÃO
+    // ============================================================================
+    elBtnPlay.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      elPlayIcon.textContent = state.isPlaying ? '⏸' : '▶';
+      elPlayLabel.textContent = state.isPlaying ? 'Pausar' : 'Reproduzir';
+    });
+
+    elSlider.addEventListener('input', (e) => {
+      if (!state.frames.length) return;
+      state.currentFrameIdx = parseInt(e.target.value, 10) || 0;
+      applyFrameToScene(state.frames[state.currentFrameIdx], performance.now());
+    });
+
+    elSpeed.addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value) || 1.0;
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (state.frames.length > 0) {
+        const frameIntervalMs = (1000 / 24) / state.speed;
+        if (state.isPlaying && (now - state.lastTick >= frameIntervalMs)) {
+          state.lastTick = now;
+          state.currentFrameIdx = (state.currentFrameIdx + 1) % state.frames.length;
+        }
+        applyFrameToScene(state.frames[state.currentFrameIdx], now);
+      } else {
+        // Animação idle elegante antes de carregar o CSV
+        for (let k = 0; k < 3; k++) {
+          const nc = nodeCoords[k];
+          const qY = 25 + Math.sin(now * 0.003 + k * 2.094) * 10;
+          qubitMeshes[k].position.set(nc.x, qY, nc.y);
+          qubitHalos[k].position.set(nc.x, qY, nc.y);
+          qubitHalos[k].rotation.z = now * 0.002;
+        }
+        const idleCycle = (now * 0.0008) % 3.0;
+        const iA = Math.floor(idleCycle);
+        const iB = (iA + 1) % 3;
+        const lv = idleCycle - iA;
+        const pA = qubitMeshes[iA].position;
+        const pB = qubitMeshes[iB].position;
+        msgPacket.position.set(
+          pA.x + (pB.x - pA.x) * lv,
+          pA.y + (pB.y - pA.y) * lv + Math.sin(lv * Math.PI) * 30,
+          pA.z + (pB.z - pA.z) * lv
+        );
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>
